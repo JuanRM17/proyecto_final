@@ -151,7 +151,6 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                   decoration: const InputDecoration(
                     labelText: 'Dirección de entrega',
                     prefixIcon: Icon(Icons.location_on_outlined),
-                    border: OutlineInputBorder(),
                   ),
                 ),
                 const SizedBox(height: 24),
@@ -164,7 +163,6 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                   decoration: const InputDecoration(
                     labelText: 'Nombre del titular',
                     prefixIcon: Icon(Icons.person_outline),
-                    border: OutlineInputBorder(),
                   ),
                 ),
                 const SizedBox(height: 16),
@@ -176,7 +174,6 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                   decoration: const InputDecoration(
                     labelText: 'Número de tarjeta',
                     prefixIcon: Icon(Icons.credit_card),
-                    border: OutlineInputBorder(),
                   ),
                 ),
                 const SizedBox(height: 16),
@@ -191,7 +188,6 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                         validator: Validators.expiry,
                         decoration: const InputDecoration(
                           labelText: 'Vence (MM/AA)',
-                          border: OutlineInputBorder(),
                         ),
                       ),
                     ),
@@ -208,7 +204,6 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                         validator: Validators.cvv,
                         decoration: const InputDecoration(
                           labelText: 'CVV',
-                          border: OutlineInputBorder(),
                         ),
                       ),
                     ),

@@ -30,7 +30,6 @@ class PasswordField extends ConsumerWidget {
           icon: Icon(obscure ? Icons.visibility_off : Icons.visibility),
           onPressed: () => ref.read(obscurePasswordProvider.notifier).toggle(),
         ),
-        border: const OutlineInputBorder(),
       ),
     );
   }

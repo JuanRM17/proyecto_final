@@ -6,6 +6,7 @@ import '../../../core/theme/theme_provider.dart';
 import '../../../core/utils/responsive.dart';
 import '../../breeds/presentation/breeds_screen.dart';
 import '../../cart/providers/cart_provider.dart';
+import '../../inventory/presentation/inventory_screen.dart';
 import '../../products/presentation/products_screen.dart';
 import '../../profile/presentation/user_avatar.dart';
 import '../providers/home_tab_provider.dart';
@@ -22,7 +23,7 @@ class HomeShell extends ConsumerWidget {
 
     final body = IndexedStack(
       index: index,
-      children: const [BreedsScreen(), ProductsScreen()],
+      children: const [BreedsScreen(), ProductsScreen(), InventoryScreen()],
     );
 
     return Scaffold(
@@ -75,6 +76,11 @@ class HomeShell extends ConsumerWidget {
                       selectedIcon: Icon(Icons.medical_services),
                       label: Text('Insumos'),
                     ),
+                    NavigationRailDestination(
+                      icon: Icon(Icons.inventory_2_outlined),
+                      selectedIcon: Icon(Icons.inventory_2),
+                      label: Text('Inventario'),
+                    ),
                   ],
                 ),
                 const VerticalDivider(width: 1),
@@ -97,6 +103,11 @@ class HomeShell extends ConsumerWidget {
                   icon: Icon(Icons.medical_services_outlined),
                   selectedIcon: Icon(Icons.medical_services),
                   label: 'Insumos',
+                ),
+                NavigationDestination(
+                  icon: Icon(Icons.inventory_2_outlined),
+                  selectedIcon: Icon(Icons.inventory_2),
+                  label: 'Inventario',
                 ),
               ],
             ),

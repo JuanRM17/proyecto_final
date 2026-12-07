@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/utils/responsive.dart';
 import '../../../core/widgets/app_network_image.dart';
+import '../data/breed_vet_catalog.dart';
 import '../models/breed.dart';
 
 /// Abre la ficha de la raza cubriendo toda la pantalla, con transición
@@ -97,6 +98,8 @@ class BreedDetailModal extends StatelessWidget {
                       for (final t in breed.traits) Chip(label: Text(t)),
                     ],
                   ),
+                  const SizedBox(height: 32),
+                  _VetSection(info: resolveVetInfo(breed)),
                 ],
               ),
             ),
@@ -125,6 +128,112 @@ class _InfoTile extends StatelessWidget {
         leading: Icon(icon, color: Theme.of(context).colorScheme.primary),
         title: Text(label),
         subtitle: Text(value),
+      ),
+    );
+  }
+}
+
+/// Ficha veterinaria: descripción, cuidados sugeridos y enfermedades.
+class _VetSection extends StatelessWidget {
+  const _VetSection({required this.info});
+
+  final VetInfo info;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Icon(Icons.health_and_safety_outlined, color: scheme.primary),
+            const SizedBox(width: 8),
+            Text('Ficha veterinaria', style: theme.textTheme.titleLarge),
+          ],
+        ),
+        const SizedBox(height: 12),
+        Card(
+          margin: EdgeInsets.zero,
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Text(info.description, style: theme.textTheme.bodyLarge),
+          ),
+        ),
+        const SizedBox(height: 16),
+        _VetList(
+          title: 'Cuidados sugeridos',
+          icon: Icons.check_circle_outline,
+          color: scheme.secondary,
+          items: info.care,
+        ),
+        const SizedBox(height: 16),
+        _VetList(
+          title: 'Enfermedades a las que es susceptible',
+          icon: Icons.warning_amber_rounded,
+          color: scheme.error,
+          items: info.diseases,
+        ),
+        const SizedBox(height: 16),
+        Text(
+          info.isGeneric
+              ? 'No hay datos específicos de esta raza; se muestran '
+                  'recomendaciones generales para bovinos. '
+                  'Consulta a tu médico veterinario zootecnista.'
+              : 'Información orientativa. Consulta a tu médico veterinario '
+                  'zootecnista para un plan sanitario adecuado a tu región.',
+          style: theme.textTheme.bodySmall,
+        ),
+      ],
+    );
+  }
+}
+
+class _VetList extends StatelessWidget {
+  const _VetList({
+    required this.title,
+    required this.icon,
+    required this.color,
+    required this.items,
+  });
+
+  final String title;
+  final IconData icon;
+  final Color color;
+  final List<String> items;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    if (items.isEmpty) return const SizedBox.shrink();
+
+    return Card(
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(title, style: theme.textTheme.titleMedium),
+            const SizedBox(height: 12),
+            for (final item in items)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(icon, size: 20, color: color),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(item, style: theme.textTheme.bodyMedium),
+                    ),
+                  ],
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }
