@@ -8,6 +8,10 @@ import '../../auth/presentation/widgets/auth_error_listener.dart';
 import '../../auth/providers/auth_provider.dart';
 import 'user_avatar.dart';
 
+import '../../../core/services/biometric_service.dart';
+import '../../../core/widgets/app_snackbar.dart';
+import '../../auth/providers/biometric_provider.dart';
+
 class ProfileScreen extends ConsumerStatefulWidget {
   const ProfileScreen({super.key});
 
@@ -96,6 +100,27 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                       trailing: const Icon(Icons.chevron_right),
                       onTap: () => context.push('/notifications'),
                     ),
+                    if (supportsBiometrics)
+                      SwitchListTile(
+                        secondary: const Icon(Icons.fingerprint),
+                        title: const Text('Bloquear con huella'),
+                        subtitle: const Text(
+                          'Pide tu huella (o el PIN del dispositivo) al abrir la app',
+                        ),
+                        value: ref.watch(biometricEnabledProvider),
+                        onChanged: (value) async {
+                          final ok = await ref
+                              .read(biometricEnabledProvider.notifier)
+                              .setEnabled(value);
+                          if (!ok && context.mounted) {
+                            showAppSnack(
+                              context,
+                              'No se pudo activar. Revisa que tu dispositivo '
+                              'tenga huella o bloqueo de pantalla configurado.',
+                            );
+                          }
+                        },
+                      ),
                   ],
                 ),
               ),

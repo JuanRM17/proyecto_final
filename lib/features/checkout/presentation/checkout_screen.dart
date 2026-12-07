@@ -13,6 +13,8 @@ import '../data/payment_simulator.dart';
 import '../models/card_data.dart';
 import '../providers/checkout_provider.dart';
 
+import '../../../core/services/biometric_service.dart';
+
 class CheckoutScreen extends ConsumerStatefulWidget {
   const CheckoutScreen({super.key});
 
@@ -41,6 +43,18 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
   Future<void> _pay() async {
     if (!_formKey.currentState!.validate()) return;
     FocusScope.of(context).unfocus();
+
+    final biometric = ref.read(biometricServiceProvider);
+    if (await biometric.isAvailable()) {
+      final confirmed = await biometric.authenticate(
+        'Confirma tu pedido de ${formatMoney(ref.read(cartTotalProvider))}',
+      );
+      if (!mounted) return;
+      if (!confirmed) {
+        showAppSnack(context, 'Pedido no confirmado.');
+        return;
+      }
+    }
 
     final card = CardData(
       holder: _holder.text.trim(),

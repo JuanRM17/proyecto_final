@@ -5,6 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../data/auth_repository.dart';
 import '../models/app_user.dart';
 
+import 'biometric_provider.dart';
+
 final authRepositoryProvider = Provider<AuthRepository>((ref) => AuthRepository());
 
 /// Sesión actual como [AppUser]? (null = sin sesión).
@@ -43,7 +45,11 @@ class AuthController extends AsyncNotifier<void> {
   @override
   Future<void> build() async {}
 
-  Future<void> _run(Future<void> Function() action) async {
+    Future<void> _run(
+    Future<void> Function() action, {
+    bool unlocks = false,
+  }) async {
+    if (unlocks) ref.read(appUnlockedProvider.notifier).unlock();
     state = const AsyncLoading();
     state = await AsyncValue.guard(() async {
       try {
@@ -55,16 +61,18 @@ class AuthController extends AsyncNotifier<void> {
   }
 
   Future<void> login(String email, String password) =>
-      _run(() => _repo.loginWithEmail(email, password));
+      _run(() => _repo.loginWithEmail(email, password), unlocks: true);
 
   Future<void> register(String name, String email, String password) => _run(
         () => _repo.registerWithEmail(name: name, email: email, password: password),
+        unlocks: true,
       );
 
-  Future<void> signInWithGoogle() => _run(_repo.signInWithGoogle);
+  Future<void> signInWithGoogle() => _run(_repo.signInWithGoogle, unlocks: true);
 
-  Future<void> signInWithFacebook() => _run(_repo.signInWithFacebook);
-
+  Future<void> signInWithFacebook() =>
+      _run(_repo.signInWithFacebook, unlocks: true);
+      
   Future<void> sendVerificationEmail() => _run(_repo.sendVerificationEmail);
 
   Future<void> sendPasswordReset(String email) =>

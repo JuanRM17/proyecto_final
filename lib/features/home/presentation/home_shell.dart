@@ -50,6 +50,11 @@ class HomeShell extends ConsumerWidget {
             icon: const Icon(Icons.brightness_6),
             onPressed: () => ref.read(themeModeProvider.notifier).toggle(),
           ),
+          IconButton(
+            tooltip: 'Ubicación',
+            icon: const Icon(Icons.place_outlined),
+            onPressed: () => context.push('/map'),
+          ),
         ],
       ),
       body: isDesktop

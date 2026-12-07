@@ -18,6 +18,11 @@ import '../../features/orders/presentation/orders_history_screen.dart';
 
 import '../../features/notifications/presentation/notification_settings_screen.dart';
 
+import '../../features/auth/presentation/biometric_lock_screen.dart';
+import '../../features/auth/providers/biometric_provider.dart';
+
+import '../../features/location/presentation/map_screen.dart';
+
 const _publicRoutes = {'/login', '/register', '/forgot-password'};
 
 final routerProvider = Provider<GoRouter>((ref) {
@@ -35,7 +40,15 @@ final routerProvider = Provider<GoRouter>((ref) {
 
       if (!user.canAccess) return loc == '/verify-email' ? null : '/verify-email';
 
-      if (_publicRoutes.contains(loc) || loc == '/verify-email') return '/';
+      final locked =
+          ref.read(biometricEnabledProvider) && !ref.read(appUnlockedProvider);
+      if (locked) return loc == '/biometric-lock' ? null : '/biometric-lock';
+
+      if (_publicRoutes.contains(loc) ||
+          loc == '/verify-email' ||
+          loc == '/biometric-lock') {
+        return '/';
+      }
       return null;
     },
     routes: [
@@ -57,6 +70,12 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(path: '/orders', builder: (c, s) => const OrdersHistoryScreen()),
       GoRoute(path: '/notifications', builder: (c, s) => const NotificationSettingsScreen(),),
+            GoRoute(
+        path: '/biometric-lock',
+        builder: (c, s) => const BiometricLockScreen(),
+      ),
+      GoRoute(path: '/map', builder: (c, s) => const MapScreen()),
+      
     ],
   );
 
@@ -65,6 +84,8 @@ final routerProvider = Provider<GoRouter>((ref) {
   ref.listen(sessionProvider, (_, _) => router.refresh());
   ref.listen(onboardingSeenProvider, (_, _) => router.refresh());
   ref.onDispose(router.dispose);
+  ref.listen(appUnlockedProvider, (_, _) => router.refresh());
+  ref.listen(biometricEnabledProvider, (_, _) => router.refresh());
 
   return router;
 });
