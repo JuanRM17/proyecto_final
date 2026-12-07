@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Color de acento de las notificaciones (cuero de la paleta). -->
+    <color name="notification_color">#4E3524</color>
+</resources>

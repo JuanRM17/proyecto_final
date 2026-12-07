@@ -1,7 +1,7 @@
 import 'package:firebase_database/firebase_database.dart';
 
 /// Guarda en `inventory/{uid}/{productId}/adjust` las unidades usadas
-/// (negativas) o agregadas a mano (positivas). Lo comprado sale de los pedidos.
+/// (negativas). Lo comprado sale de los pedidos.
 class InventoryRepository {
   InventoryRepository(this._db);
 

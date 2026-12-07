@@ -1,16 +1,28 @@
 import 'dart:async';
 
 import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../features/auth/providers/auth_provider.dart';
+import '../../features/home/providers/home_tab_provider.dart';
 import '../../features/notifications/providers/notifications_provider.dart';
 import '../router/app_router.dart';
 import 'notification_service.dart';
 
-/// Rutas a las que una notificación puede llevar (campo "route" de los datos).
-const _allowedRoutes = {'/orders', '/cart', '/profile', '/notifications'};
+/// Datos personalizados que entiende la app (en la consola: campaña >
+/// Opciones adicionales > Datos personalizados):
+///  - "route": pantalla a abrir, una de [_allowedRoutes].
+///  - "tab": pestaña de inicio a mostrar, una de [_tabs].
+const _allowedRoutes = {
+  '/orders',
+  '/cart',
+  '/profile',
+  '/notifications',
+  '/map',
+};
+const _tabs = {'razas': 0, 'insumos': 1, 'inventario': 2};
 
 final scaffoldMessengerKeyProvider =
     Provider<GlobalKey<ScaffoldMessengerState>>(
@@ -24,23 +36,43 @@ final pushListenerProvider = Provider<void>((ref) {
   final messengerKey = ref.watch(scaffoldMessengerKeyProvider);
   final subscriptions = <StreamSubscription<RemoteMessage>>[];
 
-  String? routeOf(RemoteMessage message) {
+  /// Destino codificado como "/ruta" o "tab:nombre".
+  String? targetOf(RemoteMessage message) {
     final route = message.data['route'];
-    return (route is String && _allowedRoutes.contains(route)) ? route : null;
+    if (route is String && _allowedRoutes.contains(route)) return route;
+    final tab = message.data['tab'];
+    if (tab is String && _tabs.containsKey(tab.toLowerCase())) {
+      return 'tab:${tab.toLowerCase()}';
+    }
+    return null;
   }
 
-  void open(RemoteMessage message) {
-    final route = routeOf(message);
-    if (route != null) router.push(route);
+  void goTo(String? target) {
+    if (target == null) return;
+    if (target.startsWith('tab:')) {
+      final index = _tabs[target.substring(4)];
+      if (index == null) return;
+      router.go('/');
+      ref.read(homeTabProvider.notifier).select(index);
+    } else if (_allowedRoutes.contains(target)) {
+      router.push(target);
+    }
   }
 
-  // 1) Primer plano: aviso dentro de la app.
+  void open(RemoteMessage message) => goTo(targetOf(message));
+
+  // 1) Primer plano: Android no muestra la notificación del sistema con la
+  //    app abierta, así que se avisa dentro de la app (iOS la muestra el
+  //    sistema; ver NotificationService.init).
   subscriptions.add(
     FirebaseMessaging.onMessage.listen((message) {
+      if (defaultTargetPlatform != TargetPlatform.android) return;
       final notification = message.notification;
-      final title = notification?.title ?? 'GanaderiApp';
-      final body = notification?.body ?? '';
-      final route = routeOf(message);
+      if (notification == null) return;
+
+      final title = notification.title ?? 'GanaderiApp';
+      final body = notification.body ?? '';
+      final target = targetOf(message);
 
       messengerKey.currentState
         ?..hideCurrentSnackBar()
@@ -55,9 +87,9 @@ final pushListenerProvider = Provider<void>((ref) {
                 if (body.isNotEmpty) Text(body),
               ],
             ),
-            action: route == null
+            action: target == null
                 ? null
-                : SnackBarAction(label: 'Ver', onPressed: () => open(message)),
+                : SnackBarAction(label: 'Ver', onPressed: () => goTo(target)),
           ),
         );
     }),
@@ -72,13 +104,6 @@ final pushListenerProvider = Provider<void>((ref) {
       Future<void>.delayed(const Duration(seconds: 1), () => open(message));
     }
   }).catchError((_) {});
-
-  // 4) Notificaciones locales (p. ej. "Pedido realizado"): al tocarlas.
-  ref.read(localNotificationServiceProvider).init(onTap: (payload) {
-    if (payload != null && _allowedRoutes.contains(payload)) {
-      router.push(payload);
-    }
-  }).catchError((Object e) => debugPrint('Notificación local init: $e'));
 
   // Permiso y suscripción por defecto al iniciar sesión.
   ref.listen(sessionProvider, (previous, next) {

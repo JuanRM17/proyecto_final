@@ -49,7 +49,7 @@ final inventoryCategoryProvider =
   InventoryCategoryNotifier.new,
 );
 
-/// Registra uso (delta negativo) o entrada manual (delta positivo).
+/// Registra el uso de insumos (delta negativo).
 Future<void> adjustInventory(WidgetRef ref, String productId, int delta) async {
   final uid = ref.read(sessionProvider)?.uid;
   if (uid == null) return;

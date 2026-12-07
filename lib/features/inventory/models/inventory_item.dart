@@ -24,7 +24,7 @@ class InventoryItem {
   /// Unidades compradas en todos los pedidos.
   final int purchased;
 
-  /// Unidades usadas (negativo) o agregadas a mano (positivo).
+  /// Unidades usadas (cero o negativo). Solo los pedidos suman existencias.
   final int adjustment;
 
   final DateTime lastPurchase;

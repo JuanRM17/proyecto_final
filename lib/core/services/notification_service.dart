@@ -25,6 +25,17 @@ class NotificationService {
   Future<void> init() async {
     final messaging = FirebaseMessaging.instance;
     await messaging.requestPermission();
+
+    // iOS: que las campañas también se muestren con la app abierta.
+    // (En Android se avisa dentro de la app; ver push_listener.dart.)
+    await messaging.setForegroundNotificationPresentationOptions(
+      alert: true,
+      badge: true,
+      sound: true,
+    );
+
+    // Copia este token en la consola: Messaging > campaña > "Enviar mensaje
+    // de prueba" para probar en este dispositivo.
     // ignore: deprecated_member_use
     debugPrint('FCM token: ${await messaging.getToken()}');
   }

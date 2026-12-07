@@ -180,12 +180,6 @@ class _InventoryTile extends ConsumerWidget {
               Row(
                 children: [
                   const Spacer(),
-                  IconButton(
-                    tooltip: 'Agregar una unidad',
-                    onPressed: () => _adjust(context, ref, 1),
-                    icon: const Icon(Icons.add_circle_outline),
-                  ),
-                  const SizedBox(width: 4),
                   OutlinedButton.icon(
                     onPressed:
                         item.isOut ? null : () => _adjust(context, ref, -1),
