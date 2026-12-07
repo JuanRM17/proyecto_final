@@ -5,6 +5,7 @@ import '../../../core/utils/formatters.dart';
 import '../../../core/utils/responsive.dart';
 import '../../../core/widgets/app_network_image.dart';
 import '../../../core/widgets/app_snackbar.dart';
+import '../../../core/widgets/spin_counter.dart';
 import '../../home/providers/home_tab_provider.dart';
 import '../models/inventory_item.dart';
 import '../providers/inventory_provider.dart';
@@ -158,8 +159,9 @@ class _InventoryTile extends ConsumerWidget {
                   const SizedBox(width: 12),
                   Column(
                     children: [
-                      Text(
-                        '${item.stock}',
+                      SpinCounter(
+                        value: item.stock.toDouble(),
+                        format: (v) => '${v.round()}',
                         style: theme.textTheme.headlineMedium?.copyWith(
                           color: item.isOut
                               ? scheme.outline

@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/utils/responsive.dart';
 import '../../../core/widgets/app_network_image.dart';
+import '../../../core/widgets/spin_counter.dart';
 import '../providers/cart_provider.dart';
 
 class CartScreen extends ConsumerWidget {
@@ -102,8 +103,11 @@ class CartScreen extends ConsumerWidget {
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
                             Text('Total', style: theme.textTheme.titleLarge),
-                            Text(formatMoney(total),
-                                style: theme.textTheme.titleLarge),
+                            SpinCounter(
+                              value: total,
+                              format: formatMoney,
+                              style: theme.textTheme.titleLarge,
+                            ),
                           ],
                         ),
                         const SizedBox(height: 12),
