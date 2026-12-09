@@ -21,6 +21,7 @@ const _allowedRoutes = {
   '/profile',
   '/notifications',
   '/map',
+  '/assistant',
 };
 const _tabs = {'razas': 0, 'insumos': 1, 'inventario': 2};
 

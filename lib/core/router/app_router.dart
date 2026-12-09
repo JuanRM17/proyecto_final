@@ -23,6 +23,13 @@ import '../../features/auth/providers/biometric_provider.dart';
 
 import '../../features/location/presentation/map_screen.dart';
 
+import '../../features/subscriptions/models/subscription_plan.dart';
+import '../../features/subscriptions/presentation/subscription_checkout_screen.dart';
+import '../../features/subscriptions/presentation/subscriptions_screen.dart';
+
+import '../../features/assistant/presentation/assistant_screen.dart';
+import '../../features/breeds/models/breed.dart';
+
 const _publicRoutes = {'/login', '/register', '/forgot-password'};
 
 final routerProvider = Provider<GoRouter>((ref) {
@@ -75,6 +82,27 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (c, s) => const BiometricLockScreen(),
       ),
       GoRoute(path: '/map', builder: (c, s) => const MapScreen()),
+      GoRoute(
+        path: '/assistant',
+        builder: (c, s) => AssistantScreen(
+          breed: s.extra is Breed ? s.extra as Breed : null,
+        ),
+      ),
+      GoRoute(
+        path: '/subscriptions',
+        builder: (c, s) => const SubscriptionsScreen(),
+      ),
+      GoRoute(
+        path: '/subscriptions/checkout/:planId',
+        builder: (c, s) {
+          final plan = planById(s.pathParameters['planId']);
+          if (plan == null) return const SubscriptionsScreen();
+          return SubscriptionCheckoutScreen(
+            plan: plan,
+            period: BillingPeriod.fromId(s.uri.queryParameters['period']),
+          );
+        },
+      ),
       
     ],
   );

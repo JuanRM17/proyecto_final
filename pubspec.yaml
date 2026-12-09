@@ -51,6 +51,7 @@ dependencies:
   local_auth: ^3.0.2
   flutter_map: ^8.4.0
   latlong2: ^0.10.1
+  flutter_stripe: ^15.0.0
   
 
 dev_dependencies:

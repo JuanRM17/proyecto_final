@@ -1,19 +1,17 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/services/biometric_service.dart';
 import '../../../core/utils/formatters.dart';
-import '../../../core/utils/input_formatters.dart';
 import '../../../core/utils/responsive.dart';
 import '../../../core/utils/validators.dart';
 import '../../../core/widgets/app_snackbar.dart';
 import '../../cart/providers/cart_provider.dart';
-import '../data/payment_simulator.dart';
-import '../models/card_data.dart';
+import '../../payments/models/payment_receipt.dart';
+import '../../payments/presentation/card_payment_form.dart';
+import '../../subscriptions/providers/subscription_provider.dart';
 import '../providers/checkout_provider.dart';
-
-import '../../../core/services/biometric_service.dart';
 
 class CheckoutScreen extends ConsumerStatefulWidget {
   const CheckoutScreen({super.key});
@@ -24,30 +22,26 @@ class CheckoutScreen extends ConsumerStatefulWidget {
 
 class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
   final _formKey = GlobalKey<FormState>();
+  final _cardKey = GlobalKey<CardPaymentFormState>();
   final _address = TextEditingController();
-  final _holder = TextEditingController();
-  final _number = TextEditingController();
-  final _expiry = TextEditingController();
-  final _cvv = TextEditingController();
 
   @override
   void dispose() {
     _address.dispose();
-    _holder.dispose();
-    _number.dispose();
-    _expiry.dispose();
-    _cvv.dispose();
     super.dispose();
   }
 
   Future<void> _pay() async {
-    if (!_formKey.currentState!.validate()) return;
+    final addressOk = _formKey.currentState!.validate();
+    final cardOk = _cardKey.currentState!.validate();
+    if (!addressOk || !cardOk) return;
     FocusScope.of(context).unfocus();
 
+    final total = ref.read(checkoutTotalsProvider).total;
     final biometric = ref.read(biometricServiceProvider);
     if (await biometric.isAvailable()) {
       final confirmed = await biometric.authenticate(
-        'Confirma tu pedido de ${formatMoney(ref.read(cartTotalProvider))}',
+        'Confirma tu pedido de ${formatMoney(total)}',
       );
       if (!mounted) return;
       if (!confirmed) {
@@ -56,16 +50,13 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
       }
     }
 
-    final card = CardData(
-      holder: _holder.text.trim(),
-      number: _number.text,
-      expiry: _expiry.text,
-      cvv: _cvv.text,
-    );
-
-    final orderId = await ref
-        .read(checkoutControllerProvider.notifier)
-        .pay(address: _address.text.trim(), card: card);
+    final orderId = await ref.read(checkoutControllerProvider.notifier).pay(
+          address: _address.text.trim(),
+          charge: (amount) => _cardKey.currentState!.charge(
+            amount: amount,
+            description: 'Pedido de insumos',
+          ),
+        );
     if (!mounted) return;
 
     if (orderId != null) {
@@ -84,7 +75,8 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
   @override
   Widget build(BuildContext context) {
     final items = ref.watch(cartProvider).values.toList();
-    final total = ref.watch(cartTotalProvider);
+    final totals = ref.watch(checkoutTotalsProvider);
+    final plan = ref.watch(activePlanProvider);
     final loading = ref.watch(checkoutControllerProvider).isLoading;
     final theme = Theme.of(context);
 
@@ -95,54 +87,84 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
       );
     }
 
+    Widget amountRow(String label, String value, {TextStyle? style}) =>
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 2),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [Text(label, style: style), Text(value, style: style)],
+          ),
+        );
+
     return Scaffold(
       appBar: AppBar(title: const Text('Pago')),
       body: ResponsiveCenter(
         maxWidth: 560,
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(24),
-          child: Form(
-            key: _formKey,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      children: [
-                        for (final i in items)
-                          Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 2),
-                            child: Row(
-                              children: [
-                                Expanded(
-                                  child: Text('${i.quantity} × ${i.name}',
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis),
-                                ),
-                                Text(formatMoney(i.price * i.quantity)),
-                              ],
-                            ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Card(
+                margin: EdgeInsets.zero,
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    children: [
+                      for (final i in items)
+                        Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 2),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Text('${i.quantity} × ${i.name}',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis),
+                              ),
+                              Text(formatMoney(i.price * i.quantity)),
+                            ],
                           ),
-                        const Divider(),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Text('Total', style: theme.textTheme.titleMedium),
-                            Text(formatMoney(total),
-                                style: theme.textTheme.titleMedium),
-                          ],
+                        ),
+                      const Divider(),
+                      if (totals.discountPercent > 0) ...[
+                        amountRow('Subtotal', formatMoney(totals.subtotal)),
+                        amountRow(
+                          'Descuento plan ${plan?.name ?? ''} '
+                              '(${totals.discountPercent}%)',
+                          '-${formatMoney(totals.discount)}',
+                          style: TextStyle(
+                            color: theme.colorScheme.secondary,
+                            fontWeight: FontWeight.bold,
+                          ),
                         ),
                       ],
-                    ),
+                      amountRow('Total', formatMoney(totals.total),
+                          style: theme.textTheme.titleMedium),
+                    ],
                   ),
                 ),
-                const SizedBox(height: 24),
-                Text('Entrega', style: theme.textTheme.titleLarge),
+              ),
+              if (plan == null) ...[
                 const SizedBox(height: 12),
-                TextFormField(
+                Card(
+                  margin: EdgeInsets.zero,
+                  child: ListTile(
+                    leading: const Icon(Icons.workspace_premium_outlined),
+                    title: const Text('Ahorra hasta 15% en insumos'),
+                    subtitle: const Text('Con un plan de asesoría veterinaria'),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: loading ? null : () => context.push('/subscriptions'),
+                  ),
+                ),
+              ],
+              const SizedBox(height: 24),
+              Text('Entrega', style: theme.textTheme.titleLarge),
+              const SizedBox(height: 12),
+              Form(
+                key: _formKey,
+                child: TextFormField(
                   controller: _address,
+                  enabled: !loading,
                   minLines: 2,
                   maxLines: 3,
                   textCapitalization: TextCapitalization.sentences,
@@ -153,82 +175,23 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                     prefixIcon: Icon(Icons.location_on_outlined),
                   ),
                 ),
-                const SizedBox(height: 24),
-                Text('Datos de la tarjeta', style: theme.textTheme.titleLarge),
-                const SizedBox(height: 12),
-                TextFormField(
-                  controller: _holder,
-                  textCapitalization: TextCapitalization.characters,
-                  validator: Validators.cardHolder,
-                  decoration: const InputDecoration(
-                    labelText: 'Nombre del titular',
-                    prefixIcon: Icon(Icons.person_outline),
-                  ),
-                ),
-                const SizedBox(height: 16),
-                TextFormField(
-                  controller: _number,
-                  keyboardType: TextInputType.number,
-                  inputFormatters: [CardNumberFormatter()],
-                  validator: Validators.cardNumber,
-                  decoration: const InputDecoration(
-                    labelText: 'Número de tarjeta',
-                    prefixIcon: Icon(Icons.credit_card),
-                  ),
-                ),
-                const SizedBox(height: 16),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      child: TextFormField(
-                        controller: _expiry,
-                        keyboardType: TextInputType.number,
-                        inputFormatters: [ExpiryFormatter()],
-                        validator: Validators.expiry,
-                        decoration: const InputDecoration(
-                          labelText: 'Vence (MM/AA)',
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 16),
-                    Expanded(
-                      child: TextFormField(
-                        controller: _cvv,
-                        keyboardType: TextInputType.number,
-                        obscureText: true,
-                        inputFormatters: [
-                          FilteringTextInputFormatter.digitsOnly,
-                          LengthLimitingTextInputFormatter(4),
-                        ],
-                        validator: Validators.cvv,
-                        decoration: const InputDecoration(
-                          labelText: 'CVV',
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  'Pago simulado: no se realiza ningún cargo real. '
-                  'Prueba con 4242 4242 4242 4242 (aprobada) o '
-                  '4000 0000 0000 0002 (rechazada).',
-                  style: theme.textTheme.bodySmall,
-                ),
-                const SizedBox(height: 24),
-                FilledButton(
-                  onPressed: loading ? null : _pay,
-                  child: loading
-                      ? const SizedBox(
-                          height: 20,
-                          width: 20,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : Text('Pagar ${formatMoney(total)}'),
-                ),
-              ],
-            ),
+              ),
+              const SizedBox(height: 24),
+              Text('Datos de la tarjeta', style: theme.textTheme.titleLarge),
+              const SizedBox(height: 12),
+              CardPaymentForm(key: _cardKey, enabled: !loading),
+              const SizedBox(height: 24),
+              FilledButton(
+                onPressed: loading ? null : _pay,
+                child: loading
+                    ? const SizedBox(
+                        height: 20,
+                        width: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : Text('Pagar ${formatMoney(totals.total)}'),
+              ),
+            ],
           ),
         ),
       ),

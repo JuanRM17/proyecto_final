@@ -1,0 +1,23 @@
+# Proxy del asistente veterinario de GanaderiApp.
+# La clave de la API de Gemini vive aquí como secreto, nunca dentro de la app:
+#   npx wrangler secret put GEMINI_API_KEY
+name = "ganaderiapp-ai"
+main = "src/index.ts"
+compatibility_date = "2025-09-01"
+compatibility_flags = ["nodejs_compat"]
+
+[vars]
+# Solo se aceptan tokens de inicio de sesión de este proyecto de Firebase.
+FIREBASE_PROJECT_ID = "ganaderiapp-d10e5"
+# Modelos de Gemini en orden de preferencia. Si el primero está saturado o
+# sin cuota gratuita, se usa el siguiente.
+GEMINI_MODELS = "gemini-3.5-flash,gemini-3.5-flash-lite"
+
+# Límite por usuario: 10 mensajes por minuto.
+[[ratelimits]]
+name = "CHAT_LIMITER"
+namespace_id = "1001"
+
+  [ratelimits.simple]
+  limit = 10
+  period = 60

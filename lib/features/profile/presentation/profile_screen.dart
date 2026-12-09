@@ -11,6 +11,7 @@ import 'user_avatar.dart';
 import '../../../core/services/biometric_service.dart';
 import '../../../core/widgets/app_snackbar.dart';
 import '../../auth/providers/biometric_provider.dart';
+import '../../subscriptions/providers/subscription_provider.dart';
 
 class ProfileScreen extends ConsumerStatefulWidget {
   const ProfileScreen({super.key});
@@ -87,6 +88,16 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                       leading: const Icon(Icons.verified_outlined),
                       title: const Text('Correo verificado'),
                       subtitle: Text(user.canAccess ? 'Sí' : 'No'),
+                    ),
+                    ListTile(
+                      leading: const Icon(Icons.workspace_premium_outlined),
+                      title: const Text('Mi suscripción'),
+                      subtitle: Text(
+                        ref.watch(activePlanProvider)?.name ??
+                            'Sin plan · ahorra hasta 15%',
+                      ),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () => context.push('/subscriptions'),
                     ),
                     ListTile(
                       leading: const Icon(Icons.receipt_long_outlined),

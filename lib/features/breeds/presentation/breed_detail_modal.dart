@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../core/utils/responsive.dart';
 import '../../../core/widgets/app_network_image.dart';
@@ -100,6 +101,13 @@ class BreedDetailModal extends StatelessWidget {
                   ),
                   const SizedBox(height: 32),
                   _VetSection(info: resolveVetInfo(breed)),
+                  const SizedBox(height: 24),
+                  FilledButton.tonalIcon(
+                    onPressed: () =>
+                        GoRouter.of(context).push('/assistant', extra: breed),
+                    icon: const Icon(Icons.support_agent),
+                    label: Text('Preguntar al asistente sobre ${breed.name}'),
+                  ),
                 ],
               ),
             ),
@@ -180,10 +188,10 @@ class _VetSection extends StatelessWidget {
         Text(
           info.isGeneric
               ? 'No hay datos específicos de esta raza; se muestran '
-                  'recomendaciones generales para bovinos. '
-                  'Consulta a tu médico veterinario zootecnista.'
+                    'recomendaciones generales para bovinos. '
+                    'Consulta a tu médico veterinario zootecnista.'
               : 'Información orientativa. Consulta a tu médico veterinario '
-                  'zootecnista para un plan sanitario adecuado a tu región.',
+                    'zootecnista para un plan sanitario adecuado a tu región.',
           style: theme.textTheme.bodySmall,
         ),
       ],

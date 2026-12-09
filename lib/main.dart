@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'app.dart';
 import 'core/services/notification_service.dart';
 import 'core/services/preferences_provider.dart';
+import 'features/payments/data/stripe_gateway.dart';
 import 'firebase_options.dart';
 
 Future<void> main() async {
@@ -16,6 +17,8 @@ Future<void> main() async {
   if (supportsPushNotifications) {
     FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
   }
+
+  await initStripe();
 
   final prefs = await SharedPreferences.getInstance();
 

@@ -58,6 +58,11 @@ class HomeShell extends ConsumerWidget {
           ),
         ],
       ),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => context.push('/assistant'),
+        icon: const Icon(Icons.support_agent),
+        label: const Text('Asistente'),
+      ),
       body: isDesktop
           ? Row(
               children: [

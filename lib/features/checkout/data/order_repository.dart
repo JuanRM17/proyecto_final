@@ -1,5 +1,6 @@
 import 'package:firebase_database/firebase_database.dart';
 
+import '../../payments/models/payment_receipt.dart';
 import '../models/purchase_order.dart';
 
 class OrderRepository {
@@ -10,21 +11,21 @@ class OrderRepository {
   Future<String> placeOrder({
     required String uid,
     required List<OrderItem> items,
+    required double subtotal,
+    required int discountPercent,
     required double total,
     required String address,
-    required String paymentBrand,
-    required String paymentLast4,
-    required String paymentRef,
+    required PaymentReceipt receipt,
   }) async {
     final ref = _db.ref('orders/$uid').push();
     await ref.set({
       'items': items.map((e) => e.toMap()).toList(),
+      'subtotal': subtotal,
+      'discountPercent': discountPercent,
       'total': total,
       'address': address,
       'status': 'Pagado',
-      'paymentBrand': paymentBrand,
-      'paymentLast4': paymentLast4,
-      'paymentRef': paymentRef,
+      ...receipt.toMap(),
       'createdAt': ServerValue.timestamp,
     }).timeout(const Duration(seconds: 15));
     return ref.key!;
